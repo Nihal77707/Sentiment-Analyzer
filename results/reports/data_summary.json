@@ -1,0 +1,58 @@
+{
+  "test": {
+    "rows_in_file": 4402,
+    "empty_or_bad_label_removed": 0,
+    "rows_used": 4402,
+    "labels": {
+      "Positive": 2503,
+      "unknown_state": 631,
+      "Negative": 547,
+      "Mixed_feelings": 510,
+      "not-Tamil": 211
+    },
+    "scripts": {
+      "English letters": 3540,
+      "Tamil script": 628,
+      "Mixed scripts": 223,
+      "Other": 11
+    }
+  },
+  "dev": {
+    "rows_in_file": 4398,
+    "empty_or_bad_label_removed": 0,
+    "duplicate_conflict_or_leak_removed": 20,
+    "rows_used": 4378,
+    "labels": {
+      "Positive": 2433,
+      "unknown_state": 725,
+      "Negative": 521,
+      "Mixed_feelings": 511,
+      "not-Tamil": 188
+    },
+    "scripts": {
+      "English letters": 3517,
+      "Tamil script": 634,
+      "Mixed scripts": 224,
+      "Other": 3
+    }
+  },
+  "train": {
+    "rows_in_file": 35220,
+    "empty_or_bad_label_removed": 0,
+    "duplicate_conflict_or_leak_removed": 483,
+    "rows_used": 34737,
+    "labels": {
+      "Positive": 19627,
+      "unknown_state": 5471,
+      "Negative": 4133,
+      "Mixed_feelings": 3839,
+      "not-Tamil": 1667
+    },
+    "scripts": {
+      "English letters": 28132,
+      "Tamil script": 5031,
+      "Mixed scripts": 1520,
+      "Other": 54
+    }
+  }
+}

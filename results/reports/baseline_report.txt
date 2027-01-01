@@ -1,0 +1,11 @@
+                precision    recall  f1-score   support
+
+Mixed_feelings      0.257     0.335     0.291       510
+      Negative      0.407     0.516     0.455       547
+      Positive      0.833     0.622     0.712      2503
+     not-Tamil      0.466     0.739     0.571       211
+ unknown_state      0.393     0.521     0.448       631
+
+      accuracy                          0.567      4402
+     macro avg      0.471     0.547     0.496      4402
+  weighted avg      0.632     0.567     0.587      4402
