@@ -12,6 +12,7 @@ sys.path.append(str(ROOT / "src"))
 from predict import available_models, explain_prediction, load_predictor  # noqa: E402
 from feedback import save_feedback  # noqa: E402
 from bulk_summary import summarize_bulk  # noqa: E402
+from csv_input import read_comments_csv  # noqa: E402
 from preprocessing import clean_text, script_of  # noqa: E402
 
 NAMES = {"Positive": "Positive", "Negative": "Negative", "Mixed_feelings": "Mixed feelings",
@@ -152,9 +153,9 @@ elif page == "CSV bulk analysis":
     file = st.file_uploader("Upload a UTF-8 CSV", type="csv")
     if file:
         try:
-            data = pd.read_csv(file, encoding="utf-8-sig")
-        except (UnicodeDecodeError, pd.errors.ParserError, pd.errors.EmptyDataError):
-            st.error("Could not read this file. Save it as 'CSV UTF-8' and upload again.")
+            data = read_comments_csv(file.getvalue())
+        except ValueError as error:
+            st.error(str(error))
             st.stop()
         column = st.selectbox("Comment column", data.columns)
         if st.button("Analyse all comments", type="primary"):

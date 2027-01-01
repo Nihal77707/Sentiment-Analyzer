@@ -1,7 +1,8 @@
 import pandas as pd
 import pytest
 
-from predict import explain_prediction
+from data_loader import LABELS
+from predict import explain_prediction, load_predictor
 
 
 def keyword_predictor(texts):
@@ -29,3 +30,11 @@ def test_explanation_handles_a_single_word():
     assert explanation["label"] == "Positive"
     assert len(explanation["word_effects"]) == 1
     assert explanation["word_effects"][0]["word"] == "அருமை"
+
+
+def test_baseline_predictor_returns_probabilities_for_real_labels():
+    probabilities = load_predictor("baseline")(["padam semma mass", "படம் அருமை"])
+
+    assert set(probabilities.columns) == set(LABELS)
+    assert probabilities.shape == (2, len(LABELS))
+    assert probabilities.sum(axis=1).tolist() == pytest.approx([1, 1])

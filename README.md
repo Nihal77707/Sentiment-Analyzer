@@ -21,11 +21,24 @@ Official splits are used. Duplicates, conflicting labels and text shared with de
 
 **Traditional vs transformer:** TF-IDF counts character pieces and is fast on a CPU, but ignores wider meaning. MuRIL is pretrained on Indian languages (including transliterated text) and reads words in context, but needs a GPU and more memory. Which scores higher here must be measured.
 
+## App features
+- Single comments show the detected script and the words whose removal changes the predicted-class probability the most. This is a model sensitivity explanation, not proof of why a comment has its meaning.
+- Low-confidence predictions are marked **Needs human review**. The threshold is selected from dev predictions by maximizing dev accuracy while retaining at least 80% dev coverage; test data is not used for this choice.
+- The current baseline threshold is in `results/reports/baseline_review_threshold.json`. On the dev split, accuracy changes from 0.554 to 0.606 at 0.800 coverage. Recalibrate any available model with `python src/calibrate.py baseline` or `python src/calibrate.py muril`.
+- Optional corrections are appended to `data/feedback.csv`. They are local, ignored by Git, and never trigger automatic retraining.
+- The Model comparison page compares baseline and MuRIL predictions when both models are available. If MuRIL is missing, the page explains that.
+- CSV analysis includes label shares, the most confident positive and negative comments, and comments marked for human review.
+
+The only sentiment labels are `Positive`, `Negative`, `Mixed_feelings`, `unknown_state`, and `not-Tamil`. There is no Neutral label.
+
 ## Install and run (Python 3.11 or newer, in the project folder)
     python -m venv .venv
     .venv\Scripts\activate          # Mac/Linux: source .venv/bin/activate
     pip install -r requirements.txt
     streamlit run app/streamlit_app.py
+
+## Tests
+    python -m pytest -q
 
 ## Train
     python src/train_baseline.py

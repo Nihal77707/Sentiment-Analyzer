@@ -20,7 +20,7 @@ def test_feedback_appends_utf8_rows_with_a_single_header(tmp_path):
 
 def test_feedback_rejects_unknown_or_unchanged_labels(tmp_path):
     with pytest.raises(ValueError, match="real model labels"):
-        save_feedback(tmp_path / "feedback.csv", "text", "Neutral", "Positive",
+        save_feedback(tmp_path / "feedback.csv", "text", "unexpected_label", "Positive",
                       "baseline", "time")
     with pytest.raises(ValueError, match="differ"):
         save_feedback(tmp_path / "feedback.csv", "text", "Positive", "Positive",
