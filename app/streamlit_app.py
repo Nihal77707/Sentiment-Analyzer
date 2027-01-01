@@ -9,7 +9,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(ROOT / "src"))
 from predict import available_models, explain_prediction, load_predictor  # noqa: E402
-from preprocessing import clean_text  # noqa: E402
+from preprocessing import clean_text, script_of  # noqa: E402
 
 NAMES = {"Positive": "Positive", "Negative": "Negative", "Mixed_feelings": "Mixed feelings",
          "unknown_state": "Unknown state", "not-Tamil": "Not Tamil"}
@@ -72,6 +72,13 @@ if page == "Single comment":
             row = analyse([text], predictor)
             st.session_state.history += row[["sentiment"]].to_dict("records")
             st.text(text)
+            script = html.escape(script_of(text))
+            st.markdown(
+                f'<span style="display:inline-block;padding:0.2rem 0.65rem;'
+                f'border-radius:999px;background:#f3e5f0;color:#4a1942">'
+                f'Script: {script}</span>',
+                unsafe_allow_html=True,
+            )
             a, b = st.columns(2)
             a.metric("Predicted sentiment", row["sentiment"][0])
             b.metric("Confidence", f"{row['confidence_%'][0]}%")
