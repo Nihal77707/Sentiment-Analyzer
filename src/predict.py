@@ -1,4 +1,5 @@
 """Load a saved model and predict sentiment probabilities."""
+import re
 import sys
 from pathlib import Path
 
@@ -8,6 +9,30 @@ import pandas as pd
 from preprocessing import clean_text
 
 MODELS = Path(__file__).resolve().parent.parent / "models"
+
+
+def explain_prediction(text, predictor):
+    """Measure each token's effect on the original predicted class probability."""
+    probabilities = predictor([text])
+    predicted_label = probabilities.iloc[0].idxmax()
+    original_probability = float(probabilities.iloc[0][predicted_label])
+    effects = []
+
+    for match in re.finditer(r"\S+", text):
+        without_word = text[:match.start()] + text[match.end():]
+        changed_probability = float(predictor([without_word]).iloc[0][predicted_label])
+        effects.append({
+            "word": match.group(),
+            "start": match.start(),
+            "end": match.end(),
+            "change_pp": (original_probability - changed_probability) * 100,
+        })
+
+    return {
+        "label": predicted_label,
+        "confidence": original_probability,
+        "word_effects": effects,
+    }
 
 
 def available_models():

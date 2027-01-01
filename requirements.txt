@@ -3,6 +3,7 @@ scikit-learn==1.9.1
 joblib
 matplotlib
 streamlit>=1.40
+pytest>=8.0
 # only needed for MuRIL
 # torch
 # transformers

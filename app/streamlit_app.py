@@ -1,3 +1,4 @@
+import html
 import json
 import sys
 from pathlib import Path
@@ -7,7 +8,7 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(ROOT / "src"))
-from predict import available_models, load_predictor  # noqa: E402
+from predict import available_models, explain_prediction, load_predictor  # noqa: E402
 from preprocessing import clean_text  # noqa: E402
 
 NAMES = {"Positive": "Positive", "Negative": "Negative", "Mixed_feelings": "Mixed feelings",
@@ -36,8 +37,9 @@ get_model = st.cache_resource(load_predictor)        # load each model only once
 st.session_state.setdefault("history", [])           # predictions made in this session
 
 
-def analyse(texts):
-    proba = get_model(model_name)(texts)
+def analyse(texts, predictor=None):
+    predictor = predictor or get_model(model_name)
+    proba = predictor(texts)
     result = pd.DataFrame({"comment": texts,
                            "sentiment": proba.idxmax(axis=1).map(NAMES),
                            "confidence_%": (proba.max(axis=1) * 100).round(1)})
@@ -52,7 +54,8 @@ if page == "Single comment":
         if not clean_text(text):
             st.warning("Type a comment first.")
         else:
-            row = analyse([text])
+            predictor = get_model(model_name)
+            row = analyse([text], predictor)
             st.session_state.history += row[["sentiment"]].to_dict("records")
             st.text(text)
             a, b = st.columns(2)
@@ -61,6 +64,36 @@ if page == "Single comment":
             chart = row[[c for c in row if c.endswith(" %")]].T
             chart.columns = ["Probability %"]
             st.bar_chart(chart, horizontal=True, color="#8a2e6b")
+            explanation = explain_prediction(text, predictor)
+            strongest = sorted(
+                explanation["word_effects"],
+                key=lambda item: abs(item["change_pp"]),
+                reverse=True,
+            )[:3]
+            if strongest:
+                highlighted = []
+                position = 0
+                for effect in sorted(strongest, key=lambda item: item["start"]):
+                    highlighted.append(html.escape(text[position:effect["start"]]))
+                    color = "#b8e0c2" if effect["change_pp"] >= 0 else "#f4c7a1"
+                    tooltip = f"Probability change when removed: {effect['change_pp']:+.1f} pp"
+                    highlighted.append(
+                        f'<mark title="{tooltip}" style="background:{color}">'
+                        f'{html.escape(effect["word"])}</mark>'
+                    )
+                    position = effect["end"]
+                highlighted.append(html.escape(text[position:]))
+                st.markdown("**Most influential words**  \n" + "".join(highlighted),
+                            unsafe_allow_html=True)
+                impacts = pd.DataFrame([
+                    {"Word": effect["word"],
+                     "Predicted-class probability change when removed (pp)":
+                         round(effect["change_pp"], 1)}
+                    for effect in strongest
+                ])
+                st.dataframe(impacts, hide_index=True)
+            else:
+                st.info("No words to explain.")
             st.caption("Confidence is the model's probability, not a guarantee of correctness.")
 
 elif page == "CSV bulk analysis":
