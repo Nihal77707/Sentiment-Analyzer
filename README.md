@@ -1,5 +1,9 @@
 # CineSentiment: Tamil-English Movie Comment Sentiment Analyzer
 
+## Live Demo
+
+[Tamil movie comment sentiment · Streamlit](https://sentiment-analyzer-5kwj5zmbzrko6rhlisvuql.streamlit.app/)
+
 CineSentiment is a Python and Streamlit application for predicting sentiment in Tamil, English, and Tanglish movie comments. It uses a character n-gram TF-IDF and Logistic Regression baseline, and includes code and a Google Colab notebook for optional MuRIL training.
 
 ## Problem statement
