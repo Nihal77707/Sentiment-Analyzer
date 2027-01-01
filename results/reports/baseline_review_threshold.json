@@ -1,0 +1,67 @@
+{
+  "model": "baseline",
+  "data_split": "dev",
+  "minimum_coverage": 0.8,
+  "selection_rule": "Highest dev accuracy with at least 80% dev coverage.",
+  "threshold": 0.4190772087979412,
+  "dev_accuracy_before": 0.5543156456388066,
+  "dev_accuracy_after": 0.6060347281525762,
+  "dev_coverage": 0.8000455477112275,
+  "curve": [
+    {
+      "threshold": 0.0,
+      "accuracy": 0.5543156456388066,
+      "coverage": 1.0
+    },
+    {
+      "threshold": 0.1,
+      "accuracy": 0.5543156456388066,
+      "coverage": 1.0
+    },
+    {
+      "threshold": 0.2,
+      "accuracy": 0.5543156456388066,
+      "coverage": 1.0
+    },
+    {
+      "threshold": 0.3,
+      "accuracy": 0.5581931320580779,
+      "coverage": 0.9881575950808472
+    },
+    {
+      "threshold": 0.4,
+      "accuracy": 0.5942422596414992,
+      "coverage": 0.8385333636984742
+    },
+    {
+      "threshold": 0.4190772087979412,
+      "accuracy": 0.6060347281525762,
+      "coverage": 0.8000455477112275
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 0.6632653061224489,
+      "coverage": 0.6249145980414484
+    },
+    {
+      "threshold": 0.6,
+      "accuracy": 0.7307094769549456,
+      "coverage": 0.43976315190161697
+    },
+    {
+      "threshold": 0.7,
+      "accuracy": 0.801354401805869,
+      "coverage": 0.3026645411068094
+    },
+    {
+      "threshold": 0.8,
+      "accuracy": 0.870722433460076,
+      "coverage": 0.17968572079253017
+    },
+    {
+      "threshold": 0.9,
+      "accuracy": 0.9318181818181818,
+      "coverage": 0.08016397176041903
+    }
+  ]
+}

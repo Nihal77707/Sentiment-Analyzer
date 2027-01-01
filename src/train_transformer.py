@@ -2,6 +2,7 @@
 import argparse
 
 import numpy as np
+import pandas as pd
 import torch
 from sklearn.metrics import f1_score
 from sklearn.utils.class_weight import compute_class_weight
@@ -10,6 +11,7 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from data_loader import LABELS, ROOT, load_data
 from evaluate import evaluate
+from uncertainty import save_review_report
 
 p = argparse.ArgumentParser()
 p.add_argument("--model", default="google/muril-base-cased")
@@ -48,7 +50,7 @@ def predict(df):
             b.pop("labels")
             out.append(model(**b.to(device)).logits.softmax(-1).cpu().numpy())
     proba = np.concatenate(out)
-    return np.array(LABELS)[proba.argmax(1)], proba.max(1)
+    return np.array(LABELS)[proba.argmax(1)], proba.max(1), proba
 
 
 # class weights make rare labels count more
@@ -80,5 +82,9 @@ for epoch in range(args.epochs):
         tokenizer.save_pretrained(save_to)
 
 model = AutoModelForSequenceClassification.from_pretrained(save_to).to(device)
-test_pred, confidence = predict(test)
-evaluate("muril", LABELS, dev["label"], predict(dev)[0], test, test_pred, confidence)
+test_pred, confidence, _ = predict(test)
+dev_predictions = predict(dev)[2]
+dev_probabilities = pd.DataFrame(dev_predictions, columns=LABELS)
+save_review_report("muril", dev["label"].tolist(), dev_probabilities)
+evaluate("muril", LABELS, dev["label"],
+         np.array(LABELS)[dev_predictions.argmax(1)], test, test_pred, confidence)

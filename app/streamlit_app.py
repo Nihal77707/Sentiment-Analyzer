@@ -37,12 +37,26 @@ get_model = st.cache_resource(load_predictor)        # load each model only once
 st.session_state.setdefault("history", [])           # predictions made in this session
 
 
+@st.cache_data
+def load_review_report(name):
+    path = REPORTS / f"{name}_review_threshold.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+review_report = load_review_report(model_name)
+
+
 def analyse(texts, predictor=None):
     predictor = predictor or get_model(model_name)
     proba = predictor(texts)
+    confidence = proba.max(axis=1)
+    predicted_labels = proba.idxmax(axis=1)
     result = pd.DataFrame({"comment": texts,
-                           "sentiment": proba.idxmax(axis=1).map(NAMES),
-                           "confidence_%": (proba.max(axis=1) * 100).round(1)})
+                           "predicted_label": predicted_labels,
+                           "sentiment": predicted_labels.map(NAMES),
+                           "confidence_%": (confidence * 100).round(1),
+                           "needs_review": confidence < review_report["threshold"]
+                           if review_report else None})
     for label in proba.columns:
         result[f"{NAMES[label]} %"] = (proba[label] * 100).round(1)
     return result
@@ -61,6 +75,13 @@ if page == "Single comment":
             a, b = st.columns(2)
             a.metric("Predicted sentiment", row["sentiment"][0])
             b.metric("Confidence", f"{row['confidence_%'][0]}%")
+            if review_report:
+                if row["needs_review"][0]:
+                    st.warning("Needs human review: confidence is below the dev-set threshold.")
+                else:
+                    st.success("Confidence meets the dev-set review threshold.")
+            else:
+                st.info("Needs human review status is unavailable: calibrate this model on dev data.")
             chart = row[[c for c in row if c.endswith(" %")]].T
             chart.columns = ["Probability %"]
             st.bar_chart(chart, horizontal=True, color="#8a2e6b")
@@ -142,6 +163,22 @@ else:
         st.dataframe(pd.DataFrame(m["test_by_script"]).T.round(3))
         st.text((REPORTS / f"{model_name}_report.txt").read_text(encoding="utf-8"))
         st.image(str(ROOT / "results" / "figures" / f"{model_name}_confusion.png"), width=600)
+    st.subheader("Human-review threshold")
+    if review_report:
+        st.write(
+            f"Selected on the dev set: **{review_report['threshold']:.3f}**. "
+            f"Dev accuracy changed from "
+            f"{review_report['dev_accuracy_before']:.1%} to "
+            f"{review_report['dev_accuracy_after']:.1%}; "
+            f"coverage is {review_report['dev_coverage']:.1%}."
+        )
+        curve = pd.DataFrame(review_report["curve"]).set_index("threshold")
+        st.line_chart(curve[["accuracy", "coverage"]])
+        st.dataframe(curve, hide_index=False)
+        st.caption(review_report["selection_rule"])
+    else:
+        st.info("No dev-set review threshold is available. Run python src/calibrate.py "
+                f"{model_name} to calibrate this model.")
     st.subheader("Dataset")
     st.write("DravidianCodeMix, Tamil sentiment files (YouTube comments, CC BY 4.0).")
     st.json(json.loads((REPORTS / "data_summary.json").read_text(encoding="utf-8")))
