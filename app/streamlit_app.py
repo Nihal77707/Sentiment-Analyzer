@@ -1,6 +1,7 @@
 import html
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -9,6 +10,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(ROOT / "src"))
 from predict import available_models, explain_prediction, load_predictor  # noqa: E402
+from feedback import save_feedback  # noqa: E402
 from preprocessing import clean_text, script_of  # noqa: E402
 
 NAMES = {"Positive": "Positive", "Negative": "Negative", "Mixed_feelings": "Mixed feelings",
@@ -123,6 +125,27 @@ if page == "Single comment":
             else:
                 st.info("No words to explain.")
             st.caption("Confidence is the model's probability, not a guarantee of correctness.")
+            with st.form("correction_form"):
+                st.caption("Corrections are saved locally and do not retrain the model.")
+                corrected_label = st.selectbox(
+                    "Correct label",
+                    list(NAMES),
+                    format_func=lambda label: NAMES[label],
+                )
+                if st.form_submit_button("Save correction"):
+                    predicted_label = row["predicted_label"][0]
+                    if corrected_label == predicted_label:
+                        st.warning("Choose a different label to record a correction.")
+                    else:
+                        save_feedback(
+                            ROOT / "data" / "feedback.csv",
+                            text,
+                            predicted_label,
+                            corrected_label,
+                            model_name,
+                            datetime.now(timezone.utc).isoformat(),
+                        )
+                        st.success("Correction saved. The model was not retrained.")
 
 elif page == "CSV bulk analysis":
     file = st.file_uploader("Upload a UTF-8 CSV", type="csv")
