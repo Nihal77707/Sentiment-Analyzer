@@ -34,7 +34,7 @@ if not models:
     st.stop()
 model_name = st.sidebar.selectbox("Model", models)
 page = st.sidebar.radio("Page", ["Single comment", "CSV bulk analysis",
-                                 "Dashboard", "Model information"])
+                                 "Dashboard", "Model information", "Model comparison"])
 get_model = st.cache_resource(load_predictor)        # load each model only once
 st.session_state.setdefault("history", [])           # predictions made in this session
 
@@ -182,6 +182,36 @@ elif page == "Dashboard":
         st.bar_chart(counts, color="#8a2e6b")
     else:
         st.info("Analyse a comment or a CSV to fill this dashboard.")
+
+elif page == "Model comparison":
+    st.subheader("Baseline vs MuRIL")
+    if "muril" not in models:
+        st.info("MuRIL model not found at models/muril. Add a trained MuRIL model to compare.")
+    elif "baseline" not in models:
+        st.warning("Both baseline and MuRIL models are required for a side-by-side comparison.")
+    else:
+        text = st.text_area(
+            "Comment to compare",
+            placeholder="Padam semma mass! / படம் அருமை",
+            max_chars=2000,
+        )
+        if st.button("Compare models", type="primary"):
+            if not clean_text(text):
+                st.warning("Type a comment first.")
+            else:
+                baseline = get_model("baseline")([text]).iloc[0]
+                muril = get_model("muril")([text]).iloc[0]
+                left, right = st.columns(2)
+                for column, name, probabilities in (
+                    (left, "Baseline", baseline),
+                    (right, "MuRIL", muril),
+                ):
+                    label = probabilities.idxmax()
+                    column.subheader(name)
+                    column.metric("Predicted sentiment", NAMES[label])
+                    column.metric("Confidence", f"{probabilities.max() * 100:.1f}%")
+                    table = probabilities.rename(index=NAMES).to_frame("Probability")
+                    column.dataframe(table, hide_index=False)
 
 else:
     st.subheader(f"Selected model: {model_name}")
