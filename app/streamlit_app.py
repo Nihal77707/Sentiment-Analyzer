@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(ROOT / "src"))
 from predict import available_models, explain_prediction, load_predictor  # noqa: E402
 from feedback import save_feedback  # noqa: E402
+from bulk_summary import summarize_bulk  # noqa: E402
 from preprocessing import clean_text, script_of  # noqa: E402
 
 NAMES = {"Positive": "Positive", "Negative": "Negative", "Mixed_feelings": "Mixed feelings",
@@ -166,10 +167,42 @@ elif page == "CSV bulk analysis":
                 st.session_state.bulk = result
                 st.info(f"{len(texts)} analysed, {len(data) - len(texts)} empty rows skipped.")
         if "bulk" in st.session_state:
-            st.dataframe(st.session_state.bulk, hide_index=True)
+            bulk = st.session_state.bulk
+            st.dataframe(bulk, hide_index=True)
             st.download_button("Download results",
-                               st.session_state.bulk.to_csv(index=False).encode("utf-8-sig"),
+                               bulk.to_csv(index=False).encode("utf-8-sig"),
                                "predictions.csv", "text/csv")
+            summary = summarize_bulk(bulk)
+            st.subheader("Sentiment share")
+            share = summary["sentiment_share"].rename(index=NAMES).mul(100).round(1)
+            st.bar_chart(share, color="#8a2e6b")
+            st.dataframe(
+                pd.DataFrame({"Sentiment": share.index, "Share (%)": share.values}),
+                hide_index=True,
+            )
+
+            st.subheader("Most confident positive and negative comments")
+            positive_col, negative_col = st.columns(2)
+            for column, label in ((positive_col, "Positive"), (negative_col, "Negative")):
+                if label in summary["most_confident"]:
+                    item = summary["most_confident"][label]
+                    column.metric("Highest confidence", f"{item['confidence_%']}%")
+                    column.text(item["comment"])
+                else:
+                    column.info(f"No {label.lower()} predictions in this file.")
+
+            st.subheader("Comments needing review")
+            if review_report:
+                reviews = summary["needs_review"]
+                if reviews.empty:
+                    st.success("No comments in this file need human review.")
+                else:
+                    st.dataframe(
+                        reviews[["comment", "sentiment", "confidence_%"]],
+                        hide_index=True,
+                    )
+            else:
+                st.info("Review flags are unavailable until this model is calibrated on dev data.")
 
 elif page == "Dashboard":
     labels = [NAMES[c] for c in get_model(model_name)(["ok"]).columns]
